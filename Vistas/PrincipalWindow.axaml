@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TiendaCliente.Vistas.PrincipalWindow"
+        Title="Tienda - Principal" Width="720" Height="500"
+        WindowStartupLocation="CenterScreen">
+  <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="15">
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBlock Name="LblUsuario" FontSize="18" FontWeight="Bold"/>
+      <TextBlock Name="LblEstado" Grid.Column="1" VerticalAlignment="Center"/>
+    </Grid>
+
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" Margin="0,15">
+      <Button Name="BtnProductos" Content="Productos"/>
+      <Button Name="BtnClientes" Content="Clientes"/>
+      <Button Name="BtnVentas" Content="Registrar venta"/>
+    </StackPanel>
+
+    <DockPanel Grid.Row="2">
+      <TextBlock DockPanel.Dock="Top" Text="Alertas en tiempo real (socket)" FontWeight="SemiBold" Margin="0,0,0,5"/>
+      <ListBox Name="LstAlertas"/>
+    </DockPanel>
+
+    <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+      <TextBox Name="TxtMensaje" Watermark="Escribe un aviso para los demás clientes..."/>
+      <Button Name="BtnEnviar" Grid.Column="1" Content="Enviar aviso" Margin="8,0,0,0"/>
+    </Grid>
+  </Grid>
+</Window>

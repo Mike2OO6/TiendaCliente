@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TiendaCliente.Vistas.LoginWindow"
+        Title="Tienda - Login" Width="360" Height="340"
+        WindowStartupLocation="CenterScreen" CanResize="False">
+  <StackPanel Margin="30" Spacing="8">
+    <TextBlock Text="Iniciar sesión" FontSize="22" FontWeight="Bold" Margin="0,0,0,10"/>
+    <TextBlock Text="Usuario"/>
+    <TextBox Name="TxtUsuario"/>
+    <TextBlock Text="Contraseña"/>
+    <TextBox Name="TxtPassword" PasswordChar="*"/>
+    <Button Name="BtnEntrar" Content="Entrar" HorizontalAlignment="Stretch"
+            HorizontalContentAlignment="Center" Margin="0,10,0,0"/>
+    <TextBlock Name="LblError" Foreground="Red" TextWrapping="Wrap"/>
+  </StackPanel>
+</Window>
