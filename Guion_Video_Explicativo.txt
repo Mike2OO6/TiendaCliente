@@ -1,0 +1,183 @@
+========================================================================
+ GUION PARA VIDEO EXPLICATIVO (DURACION APROXIMADA: 5 MINUTOS)
+ Proyecto: TiendaCliente  -  Punto de venta (cliente C# Avalonia + backend Python)
+========================================================================
+
+Recomendaciones antes de grabar:
+ - Tener abiertas 3 ventanas: (1) el cliente C# corriendo, (2) una terminal
+   con servidor_rest.py, (3) otra terminal con servidor_socket.py.
+ - Grabar la pantalla completa con el cliente al centro.
+ - Hablar con calma; los tiempos de abajo son una guia, no algo exacto.
+ - Enseñar SIEMPRE lo que se menciona (no solo decir "aqui esta", mostrarlo).
+
+
+------------------------------------------------------------------------
+[0:00 - 0:30]  INTRODUCCION
+------------------------------------------------------------------------
+PRESENTAR EN PANTALLA: la aplicacion abierta y el titulo del proyecto.
+
+DECIR:
+"Hola, este es el proyecto TiendaCliente, un punto de venta que cumple con
+todos los puntos de la lista. Estoy usando una arquitectura cliente-servidor:
+el cliente es una aplicacion de escritorio en C# con Avalonia (los formularios)
+y el backend son servicios web en Python: un web service REST, un servidor de
+sockets y el acceso a la base de datos. Les voy a mostrar cada punto funcionando."
+
+
+------------------------------------------------------------------------
+[0:30 - 1:10]  PROGRAMACION ORIENTADA A OBJETOS (POO)
+------------------------------------------------------------------------
+PRESENTAR EN PANTALLA: abrir la carpeta Modelos y el archivo Usuario.cs.
+
+DECIR:
+"Empezamos con Programacion Orientada a Objetos. Aqui tengo la clase base
+Usuario, y dos subclases que heredan de ella: Admin y Cajero. Cada una
+sobrescribe sus propiedades, por ejemplo 'PuedeEliminar': el admin puede
+borrar registros y el cajero no. Esto es herencia y polimorfismo en accion.
+Ademas las clases Producto y Cliente modelan los datos de la tienda."
+
+MOSTRAR: seleccionar lineas de la clase base y de las hijas (Usuario.cs).
+DURACION: ~40 segundos.
+
+
+------------------------------------------------------------------------
+[1:10 - 1:55]  FORMULARIOS
+------------------------------------------------------------------------
+PRESENTAR EN PANTALLA: la app corriendo, ir ventana por ventana.
+
+DECIR:
+"El segundo punto son los formularios. Al iniciar aparece la ventana de Login,
+donde el usuario se autentica contra la base de datos. Ya dentro, en la ventana
+principal, tengo tres formularios: el de Productos, donde puedo crear, editar y
+eliminar; el de Clientes, con el mismo CRUD; y el de Registrar venta, donde
+elijo cliente, producto y cantidad."
+
+MOSTRAR: iniciar sesion (usuario: admin / admin123), abrir Productos y mostrar
+los campos y la tabla, abrir Clientes, abrir Registrar venta.
+DURACION: ~45 segundos.
+
+
+------------------------------------------------------------------------
+[1:55 - 2:35]  ACCESO A BASES DE DATOS (Python)
+------------------------------------------------------------------------
+PRESENTAR EN PANTALLA: terminal y el archivo base_datos.py.
+
+DECIR:
+"El acceso a la base de datos esta en el backend de Python, en el archivo
+base_datos.py. Uso SQLite y una biblioteca estandar llamada sqlite3. Aqui se
+crean las tablas: usuarios, productos, clientes y ventas. Toda la aplicacion
+lee y escribe a traves de estas funciones de conexion. El cliente C# nunca
+toca la base de datos directamente: siempre pasa por el servidor."
+
+MOSTRAR: el archivo base_datos.py (tablas) y ejecutar la consulta de un par de
+registros si se puede (por ejemplo abrir tienda.db o mostrar el listado).
+DURACION: ~40 segundos.
+
+
+------------------------------------------------------------------------
+[2:35 - 3:20]  WEB SERVICES REST - CRUD
+------------------------------------------------------------------------
+PRESENTAR EN PANTALLA: el archivo servidor_rest.py y luego el cliente.
+
+DECIR:
+"El cuarto punto es el web service REST para acceso a la base de datos con
+operaciones CRUD. Esta hecho en Python con Flask, en servidor_rest.py, y
+escucha en el puerto 5000. Expone rutas para login, para listar, crear, editar
+y eliminar productos y clientes, y la ruta para vender. En verdad es el mismo
+CRUD que ven en los formularios, solo que aqui viaja por HTTP en formato JSON.
+Por ejemplo, si doy de alta un producto en el formulario, se manda un POST a
+/productos y se guarda en la base."
+
+MOSTRAR: crear un producto nuevo desde el formulario y ver que aparece en la
+tabla; si es posible mostrar la terminal del servidor REST recibiendo la peticion.
+DURACION: ~45 segundos.
+
+
+------------------------------------------------------------------------
+[3:20 - 4:05]  SOCKETS
+------------------------------------------------------------------------
+PRESENTAR EN PANTALLA: dos instancias del cliente lado a lado (o el cliente y la
+terminal del servidor de sockets).
+
+DECIR:
+"El quinto punto son los sockets. Tengo un servidor de sockets TCP en Python que
+escucha en el puerto 6000. Cuando una caja registra una venta, o cuando un
+producto baja del stock minimo, el cliente envia un mensaje por el socket y el
+servidor lo reenvia a las demas cajas en tiempo real. Asi, si hay varios
+vendedores conectados, todos ven las alertas al instante."
+
+MOSTRAR: registrar una venta o enviar un aviso desde una ventana y ver que
+aparece en la lista de 'Alertas en tiempo real' de la otra.
+DURACION: ~45 segundos.
+
+
+------------------------------------------------------------------------
+[4:05 - 4:40]  HILOS CON TECNICA DE SINCRONIZACION
+------------------------------------------------------------------------
+PRESENTAR EN PANTALLA: SocketClient.cs (cliente) y servidor_socket.py /
+base_datos.py (servidor).
+
+DECIR:
+"El ultimo punto tecnico son los hilos con sincronizacion aplicados a un proceso
+importante. Primero, el cliente abre un hilo dedicado a escuchar el socket para
+no congelar la ventana, y como el hilo del socket y el de la interfaz comparten
+informacion, todo se protege con un candado, un lock. Segundo, en el backend, el
+proceso importante es la venta: si dos cajas venden el mismo producto al mismo
+tiempo el stock quedaria mal, asi que la operacion de vender esta protegida con
+un candado para que solo un hilo la ejecute a la vez. Tambien uso un semaforo
+para evitar ventas con doble clic."
+
+MOSTRAR: el lock en SocketClient.cs, el candado en servidor_socket.py y la
+seccion critica en base_datos.py.
+DURACION: ~35 segundos.
+
+
+------------------------------------------------------------------------
+[4:40 - 5:00]  CIERRE Y CAPTURAS DE PANTALLA
+------------------------------------------------------------------------
+PRESENTAR EN PANTALLA: las capturas de pantalla del proyecto.
+
+DECIR:
+"En resumen: el proyecto cumple con programacion orientada a objetos, formularios,
+sockets, acceso a base de datos y web services REST con CRUD, e hilos con
+sincronizacion en un proceso importante. En el documento adjunto van las capturas
+de pantalla de cada uno de estos puntos. Ese fue el recorrido del proyecto.
+Gracias por su atencion."
+
+MOSTRAR: las capturas de pantalla en orden (POO, formularios, base de datos,
+REST, sockets, hilos).
+DURACION: ~20 segundos.
+
+
+========================================================================
+LISTA DE VERIFICACION (para que no se olvide nada al grabar)
+========================================================================
+[ ] POO                -> Modelos/Usuario.cs (herencia y polimorfismo)
+[ ] Formularios        -> Login, Principal, Productos, Clientes, Ventas
+[ ] Acceso a BD        -> ServidorPython/base_datos.py (SQLite + sqlite3)
+[ ] Web service REST   -> ServidorPython/servidor_rest.py (Flask, CRUD)
+[ ] Sockets            -> ServidorPython/servidor_socket.py + Servicios/SocketClient.cs
+[ ] Hilos + sincroniz. -> Thread/lock en SocketClient.cs, candado en el backend
+[ ] Capturas de pantalla
+[ ] Video grabado y subido al enlace de Drive
+
+
+========================================================================
+COMANDOS PARA LEVANTAR EL SISTEMA (antes de grabar)
+========================================================================
+1) Terminal 1 - web service REST:
+       cd ServidorPython
+       pip install -r requirements.txt
+       python servidor_rest.py
+
+2) Terminal 2 - servidor de sockets:
+       cd ServidorPython
+       python servidor_socket.py
+
+3) Cliente C# (Avalonia):
+       cd TiendaCliente
+       dotnet run
+
+Usuarios de prueba:  admin / admin123  (administrador)
+                     cajero / cajero123 (cajero)
+========================================================================
