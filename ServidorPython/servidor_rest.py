@@ -1,12 +1,12 @@
 """
-WEB SERVICE REST (Python + Flask) para acceso a la base de datos.
+WEB SERVICE REST (Python + Flask) para acceso a la base de datos SQL Server.
 
 Expone operaciones CRUD (Crear, Leer, Actualizar, Borrar) sobre productos y
 clientes, además del login y la operación de venta. El cliente C# consume este
 servicio por HTTP en http://127.0.0.1:5000/  (ver README.txt del proyecto).
 
 Ejecutar:  python servidor_rest.py
-Requiere:  pip install flask
+Requiere:  pip install flask pyodbc
 """
 
 from datetime import datetime
@@ -31,16 +31,18 @@ def login():
     datos = cuerpo()
     con = base_datos.conectar()
     try:
-        fila = con.execute(
+        cur = con.cursor()
+        cur.execute(
             "SELECT id, rol FROM usuarios WHERE usuario = ? AND password = ?",
             (datos.get("usuario"), datos.get("password")),
-        ).fetchone()
+        )
+        fila = cur.fetchone()
     finally:
         con.close()
 
     if fila is None:
         return jsonify({"error": "Usuario o contraseña incorrectos"}), 401
-    return jsonify({"id": fila["id"], "rol": fila["rol"]})
+    return jsonify({"id": fila[0], "rol": fila[1]})
 
 
 # -----------------------------------------------------------------------
@@ -50,12 +52,12 @@ def login():
 def listar_productos():
     con = base_datos.conectar()
     try:
-        filas = con.execute(
-            "SELECT id, nombre, precio, stock, stock_minimo FROM productos ORDER BY id"
-        ).fetchall()
+        cur = con.cursor()
+        cur.execute("SELECT id, nombre, precio, stock, stock_minimo FROM productos ORDER BY id")
+        datos = base_datos.filas(cur)
     finally:
         con.close()
-    return jsonify(base_datos.filas_a_lista(filas))
+    return jsonify(datos)
 
 
 @app.post("/productos")
@@ -63,14 +65,17 @@ def crear_producto():
     d = cuerpo()
     con = base_datos.conectar()
     try:
-        cur = con.execute(
-            "INSERT INTO productos (nombre, precio, stock, stock_minimo) VALUES (?, ?, ?, ?)",
+        cur = con.cursor()
+        cur.execute(
+            "INSERT INTO productos (nombre, precio, stock, stock_minimo) "
+            "OUTPUT INSERTED.id VALUES (?, ?, ?, ?)",
             (d["nombre"], float(d["precio"]), int(d["stock"]), int(d["stock_minimo"])),
         )
+        nuevo_id = cur.fetchone()[0]
         con.commit()
-        return jsonify({"id": cur.lastrowid}), 201
     finally:
         con.close()
+    return jsonify({"id": nuevo_id}), 201
 
 
 @app.put("/productos/<int:pid>")
@@ -78,7 +83,8 @@ def actualizar_producto(pid):
     d = cuerpo()
     con = base_datos.conectar()
     try:
-        con.execute(
+        cur = con.cursor()
+        cur.execute(
             "UPDATE productos SET nombre = ?, precio = ?, stock = ?, stock_minimo = ? WHERE id = ?",
             (d["nombre"], float(d["precio"]), int(d["stock"]), int(d["stock_minimo"]), pid),
         )
@@ -92,7 +98,8 @@ def actualizar_producto(pid):
 def eliminar_producto(pid):
     con = base_datos.conectar()
     try:
-        con.execute("DELETE FROM productos WHERE id = ?", (pid,))
+        cur = con.cursor()
+        cur.execute("DELETE FROM productos WHERE id = ?", (pid,))
         con.commit()
     finally:
         con.close()
@@ -106,12 +113,12 @@ def eliminar_producto(pid):
 def listar_clientes():
     con = base_datos.conectar()
     try:
-        filas = con.execute(
-            "SELECT id, nombre, telefono, email FROM clientes ORDER BY id"
-        ).fetchall()
+        cur = con.cursor()
+        cur.execute("SELECT id, nombre, telefono, email FROM clientes ORDER BY id")
+        datos = base_datos.filas(cur)
     finally:
         con.close()
-    return jsonify(base_datos.filas_a_lista(filas))
+    return jsonify(datos)
 
 
 @app.post("/clientes")
@@ -119,14 +126,16 @@ def crear_cliente():
     d = cuerpo()
     con = base_datos.conectar()
     try:
-        cur = con.execute(
-            "INSERT INTO clientes (nombre, telefono, email) VALUES (?, ?, ?)",
+        cur = con.cursor()
+        cur.execute(
+            "INSERT INTO clientes (nombre, telefono, email) OUTPUT INSERTED.id VALUES (?, ?, ?)",
             (d["nombre"], d.get("telefono", ""), d.get("email", "")),
         )
+        nuevo_id = cur.fetchone()[0]
         con.commit()
-        return jsonify({"id": cur.lastrowid}), 201
     finally:
         con.close()
+    return jsonify({"id": nuevo_id}), 201
 
 
 @app.put("/clientes/<int:cid>")
@@ -134,7 +143,8 @@ def actualizar_cliente(cid):
     d = cuerpo()
     con = base_datos.conectar()
     try:
-        con.execute(
+        cur = con.cursor()
+        cur.execute(
             "UPDATE clientes SET nombre = ?, telefono = ?, email = ? WHERE id = ?",
             (d["nombre"], d.get("telefono", ""), d.get("email", ""), cid),
         )
@@ -148,7 +158,8 @@ def actualizar_cliente(cid):
 def eliminar_cliente(cid):
     con = base_datos.conectar()
     try:
-        con.execute("DELETE FROM clientes WHERE id = ?", (cid,))
+        cur = con.cursor()
+        cur.execute("DELETE FROM clientes WHERE id = ?", (cid,))
         con.commit()
     finally:
         con.close()
@@ -175,31 +186,31 @@ def vender():
     with base_datos.candado:
         con = base_datos.conectar()
         try:
-            p = con.execute(
-                "SELECT nombre, stock FROM productos WHERE id = ?", (producto_id,)
-            ).fetchone()
+            cur = con.cursor()
+            cur.execute("SELECT nombre, stock FROM productos WHERE id = ?", (producto_id,))
+            p = cur.fetchone()
             if p is None:
                 return jsonify({"error": "El producto no existe"}), 404
-            if p["stock"] < cantidad:
-                return jsonify({"error": f"Stock insuficiente de {p['nombre']} (quedan {p['stock']})"}), 400
+            if p[1] < cantidad:
+                return jsonify({"error": f"Stock insuficiente de {p[0]} (quedan {p[1]})"}), 400
 
-            con.execute("UPDATE productos SET stock = stock - ? WHERE id = ?", (cantidad, producto_id))
-            con.execute(
+            cur.execute("UPDATE productos SET stock = stock - ? WHERE id = ?", (cantidad, producto_id))
+            cur.execute(
                 "INSERT INTO ventas (cliente_id, producto_id, cantidad, fecha) VALUES (?, ?, ?, ?)",
-                (cliente_id, producto_id, cantidad, datetime.now().isoformat(timespec="seconds")),
+                (cliente_id, producto_id, cantidad, datetime.now()),
             )
             con.commit()
-            restante = p["stock"] - cantidad
+            restante = p[1] - cantidad
         finally:
             con.close()
 
-    return jsonify({"ok": True, "producto": p["nombre"], "restante": restante})
+    return jsonify({"ok": True, "producto": p[0], "restante": restante})
 
 
 # -----------------------------------------------------------------------
 # INICIO
 # -----------------------------------------------------------------------
 if __name__ == "__main__":
-    base_datos.inicializar()   # crea tablas y datos de prueba
+    base_datos.inicializar()   # crea la base, tablas y datos de prueba
     print("Web service REST escuchando en http://127.0.0.1:5000/")
     app.run(host="127.0.0.1", port=5000, threaded=True)
